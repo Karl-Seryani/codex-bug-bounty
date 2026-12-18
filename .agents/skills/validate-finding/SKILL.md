@@ -27,7 +27,8 @@ pays it, and the per-class rationale into the gate's `payout_model` section.
 Before judging the finding yourself, make the code checks pass: the confirmed attempt names
 `acting` (identity plus a raw principal file) and `victim`, and `proof-checks.py` computes no role
 overlap; every goal it grants has a `goal_proof` canary planted on one side and observed on the
-other. Then run the `kill-review` skill in a fresh subagent and fix or park anything it refutes.
+other. Then run the `kill-review` skill, which starts three independent fresh subagents, and fix or park
+anything any of them refutes.
 
 ## Verify the claim
 

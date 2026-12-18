@@ -50,14 +50,15 @@ class FindingGateTests(unittest.TestCase):
                             "observed_evidence": "exploit/raw/observed.txt"}],
         }
         (self.program / "exploit" / "attempts.jsonl").write_text(json.dumps(self.attempt_row) + "\n")
+        questions = {q: {"verdict": "pass", "reason": "checked"} for q in (
+            "insider_or_role", "attacker_owned_object", "second_browser_not_second_principal",
+            "test_mode_or_fixture_artifact", "demonstrated_vs_claimed_impact", "capped_class",
+            "duplicate_or_known_issue", "reproducible_from_poc")}
         self.kill_review = {
             "attempt_id": "a-current", "main_thread_id": "main-1",
-            "reviewer": {"thread_id": "review-1", "model": "gpt-6-luna"},
             "inputs": ["exploit/raw/principal.txt", "exploit/raw/observed.txt"],
-            "questions": {q: {"verdict": "pass", "reason": "checked"} for q in (
-                "insider_or_role", "attacker_owned_object", "second_browser_not_second_principal",
-                "test_mode_or_fixture_artifact", "demonstrated_vs_claimed_impact", "capped_class",
-                "duplicate_or_known_issue", "reproducible_from_poc")},
+            "reviewers": [{"thread_id": f"review-{n}", "model": "gpt-6-luna",
+                           "questions": dict(questions), "verdict": "survives"} for n in (1, 2, 3)],
             "verdict": "survives",
         }
         (self.program / "validation" / "a-current.kill-review.json").write_text(json.dumps(self.kill_review))
@@ -208,16 +209,34 @@ class FindingGateTests(unittest.TestCase):
         self.assertIn("does not name any principal", errors)
 
     def test_refuted_or_missing_kill_review_blocks(self):
-        review = dict(self.kill_review, verdict="killed")
-        review["questions"] = dict(review["questions"], attacker_owned_object={
-            "verdict": "fail", "reason": "the object was created by the attacker"})
+        review = json.loads(json.dumps(self.kill_review))
+        review["reviewers"][1]["questions"]["attacker_owned_object"] = {
+            "verdict": "fail", "reason": "the object was created by the attacker"}
+        review["reviewers"][1]["verdict"] = "killed"
         path = self.program / "validation" / "a-current.kill-review.json"
         path.write_text(json.dumps(review))
         errors = "\n".join(GATE.validate_gate(self.program, "a-current", self.valid_gate()))
-        self.assertIn("refuted the finding on attacker_owned_object", errors)
+        self.assertIn("reviewers[1] refuted the finding on attacker_owned_object", errors)
         path.unlink()
         errors = "\n".join(GATE.validate_gate(self.program, "a-current", self.valid_gate()))
         self.assertIn("kill-review.json is missing", errors)
+
+    def test_kill_review_needs_three_separate_reviewers(self):
+        path = self.program / "validation" / "a-current.kill-review.json"
+        review = json.loads(json.dumps(self.kill_review))
+        review["reviewers"] = review["reviewers"][:2]
+        path.write_text(json.dumps(review))
+        errors = "\n".join(GATE.validate_gate(self.program, "a-current", self.valid_gate()))
+        self.assertIn("needs 3 independent reviewers, found 2", errors)
+        review = json.loads(json.dumps(self.kill_review))
+        review["reviewers"][2]["thread_id"] = "review-1"
+        path.write_text(json.dumps(review))
+        errors = "\n".join(GATE.validate_gate(self.program, "a-current", self.valid_gate()))
+        self.assertIn("each reviewer must run in its own thread", errors)
+        review["reviewers"][2]["thread_id"] = "main-1"
+        path.write_text(json.dumps(review))
+        errors = "\n".join(GATE.validate_gate(self.program, "a-current", self.valid_gate()))
+        self.assertIn("reviewers[2]: thread_id must name a separate fresh-context thread", errors)
 
     def test_insider_payout_class_is_rejected(self):
         gate = self.valid_gate()

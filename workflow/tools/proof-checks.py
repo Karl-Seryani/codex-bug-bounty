@@ -10,13 +10,15 @@ The model supplies evidence; these functions decide. Nothing here trusts a model
 - Goal proof (canary): a primitive that grants a chain-model goal must show a unique marker
   planted by the victim side and observed on the attacker side (read) or planted by the attacker
   and observed on the victim side (write).
-- Kill review: a fresh-context reviewer must try to refute the finding and fail.
+- Kill review: at least KILL_REVIEWERS independent fresh-context reviewers must each try to refute
+  the finding and fail.
 """
 import json
 import pathlib
 import re
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+KILL_REVIEWERS = 3
 KILL_QUESTIONS = (
     "insider_or_role",
     "attacker_owned_object",
@@ -178,10 +180,28 @@ def goal_proof_errors(program_dir, attempt, goal_tokens):
     return errors
 
 
+def _reviewer_errors(name, index, reviewer, main_thread):
+    label = f"{name}: reviewers[{index}]"
+    errors = []
+    thread = reviewer.get("thread_id")
+    if not thread or thread == main_thread:
+        errors.append(f"{label}: thread_id must name a separate fresh-context thread")
+    answers = reviewer.get("questions") or {}
+    for q in KILL_QUESTIONS:
+        a = answers.get(q)
+        if not isinstance(a, dict) or a.get("verdict") not in ("pass", "fail") or not str(a.get("reason", "")).strip():
+            errors.append(f"{label}: question {q} needs verdict pass/fail and a reason")
+        elif a["verdict"] == "fail":
+            errors.append(f"{label} refuted the finding on {q}: {a['reason']}")
+    if reviewer.get("verdict") != "survives":
+        errors.append(f"{label}: verdict is {reviewer.get('verdict')!r}, not survives")
+    return errors
+
+
 def kill_review_errors(program_dir, attempt_id):
     path = pathlib.Path(program_dir) / "validation" / f"{attempt_id}.kill-review.json"
     if not path.is_file():
-        return [f"{path.name} is missing: a fresh-context reviewer must try to refute the finding (kill-review skill)"]
+        return [f"{path.name} is missing: {KILL_REVIEWERS} fresh-context reviewers must try to refute the finding (kill-review skill)"]
     try:
         review = json.loads(path.read_text())
     except json.JSONDecodeError as exc:
@@ -189,22 +209,25 @@ def kill_review_errors(program_dir, attempt_id):
     errors = []
     if review.get("attempt_id") != attempt_id:
         errors.append(f"{path.name}: attempt_id mismatch")
-    reviewer = review.get("reviewer") or {}
-    if not reviewer.get("thread_id") or reviewer.get("thread_id") == review.get("main_thread_id"):
-        errors.append(f"{path.name}: reviewer.thread_id must name a separate fresh-context thread")
     inputs = review.get("inputs") or []
     if not inputs:
-        errors.append(f"{path.name}: inputs must list the evidence files the reviewer read")
+        errors.append(f"{path.name}: inputs must list the evidence files the reviewers read")
     for ref in inputs:
         if not (pathlib.Path(program_dir) / ref).is_file():
             errors.append(f"{path.name}: input file missing: {ref}")
-    answers = review.get("questions") or {}
-    for q in KILL_QUESTIONS:
-        a = answers.get(q)
-        if not isinstance(a, dict) or a.get("verdict") not in ("pass", "fail") or not str(a.get("reason", "")).strip():
-            errors.append(f"{path.name}: question {q} needs verdict pass/fail and a reason")
-        elif a["verdict"] == "fail":
-            errors.append(f"{path.name}: reviewer refuted the finding on {q}: {a['reason']}")
+    reviewers = review.get("reviewers")
+    if not isinstance(reviewers, list) or len(reviewers) < KILL_REVIEWERS:
+        count = len(reviewers) if isinstance(reviewers, list) else 0
+        errors.append(f"{path.name}: needs {KILL_REVIEWERS} independent reviewers, found {count}")
+        reviewers = reviewers if isinstance(reviewers, list) else []
+    threads = [r.get("thread_id") for r in reviewers if isinstance(r, dict) and r.get("thread_id")]
+    if len(threads) != len(set(threads)):
+        errors.append(f"{path.name}: each reviewer must run in its own thread")
+    for i, reviewer in enumerate(reviewers):
+        if not isinstance(reviewer, dict):
+            errors.append(f"{path.name}: reviewers[{i}] must be an object")
+            continue
+        errors += _reviewer_errors(path.name, i, reviewer, review.get("main_thread_id"))
     if review.get("verdict") != "survives":
         errors.append(f"{path.name}: verdict is {review.get('verdict')!r}, not survives")
     return errors

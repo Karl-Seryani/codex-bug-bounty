@@ -1,19 +1,22 @@
 ---
 name: kill-review
-description: Fresh-context adversarial review that tries to refute a candidate finding before the hunt stops; writes validation/<attempt-id>.kill-review.json, which finding-gate requires.
+description: Three independent fresh-context reviewers each try to refute a candidate finding before it can pass validation; writes validation/<attempt-id>.kill-review.json, which finding-gate requires.
 ---
 
 # Kill review
 
-The main agent never reviews its own finding. Start a **new Codex subagent thread** (fresh
-context, no hunt history) and give it only:
+The main agent never reviews its own finding. Start **three new Codex subagent threads** at the
+same time (fresh context, no hunt history, no access to each other's threads). One reviewer can
+miss what another catches, so a finding passes only if all three fail to kill it. Give each
+reviewer the same inputs and nothing else:
 
 - the candidate's attempt row from `exploit/attempts.jsonl`, its hypothesis row, and the
   primitives on its chain path;
 - the raw probe, control, principal, and canary files those rows name;
 - `identities.json`, `payout-model.md`, and the draft report if one exists.
 
-Do not give it the rationale, the validation note, or any argument for the finding.
+Do not give them the rationale, the validation note, any argument for the finding, or another
+reviewer's answers. Each reviewer answers all eight questions on its own.
 
 ## Reviewer instructions (paste verbatim)
 
@@ -45,11 +48,18 @@ Write `hunt/programs/<p>/validation/<attempt-id>.kill-review.json`:
 
 ```json
 {"attempt_id": "a-...", "main_thread_id": "<main thread>",
- "reviewer": {"thread_id": "<subagent thread>", "model": "<codex model>"},
  "inputs": ["exploit/raw/..."],
- "questions": {"insider_or_role": {"verdict": "pass", "reason": "..."}, "...": {}},
+ "reviewers": [
+   {"thread_id": "<subagent thread 1>", "model": "<codex model>",
+    "questions": {"insider_or_role": {"verdict": "pass", "reason": "..."}, "...": {}},
+    "verdict": "survives"},
+   {"thread_id": "<subagent thread 2>", "...": "..."},
+   {"thread_id": "<subagent thread 3>", "...": "..."}],
  "verdict": "survives"}
 ```
 
-A `fail` sends the finding back: fix the gap with a new attempt (new evidence, new review) or
-park it. Never edit the reviewer's answers. Include the verdict line in the stop message.
+The top-level `verdict` is `survives` only if every reviewer's verdict is `survives`.
+`finding-gate.py` checks for three reviewers in three separate threads, none of them the main thread.
+
+A single `fail` from any reviewer sends the finding back: fix the gap with a new attempt (new
+evidence, three new reviewers) or park it. Never edit a reviewer's answers or drop a reviewer. Include the verdict line in the stop message.

@@ -6,6 +6,7 @@ I built it after several months of hunting with AI agents taught me two things. 
 
 ## What the code enforces
 
+- **One worker per task.** A coordinator agent turns hypotheses and open chain links into tasks on a shared board (`coord.py`) and launches a short-lived Codex worker for each one. A worker claims one task, which locks its host and test identity, runs it in its own Chrome profile, records the attempt with raw evidence, and stops. A ruled-out attempt on a goal gets a second look from a different agent.
 - **Program scaffolding.** The `scaffold-program` skill reads each program's own policy, rewards table, severity calculator, and precedents or non-qualifying lists, and writes them into `payout-model.md` with exact quotes: how the program scores bugs, which attacker positions it pays at full severity, and every class it caps, fixed-pays, or excludes, each with a yes/no test. `program-check.py` refuses to start a hunt until that is complete.
 - **Payout model gate.** Hypotheses are triaged against the program's payout model before testing, before validation, and at readiness. A finding cannot pass `finding-gate.py` unless every capped class is marked as not applying, with a reason.
 - **Attacker positions per program.** Some programs cap any bug where the attacker already holds a role in the victim's organization; others pay full severity for exactly that kind of privilege escalation. Each program's `payout-model.md` declares which it is, and `exploit-ingest.py`, `finding-gate.py`, and the queue enforce that program's rule. Without a declaration, only outsider positions are allowed.
@@ -13,10 +14,10 @@ I built it after several months of hunting with AI agents taught me two things. 
 - **Canary proofs.** A finding that reaches a goal must show a unique marker planted on one side and read on the other, in two separate raw files.
 - **Deterministic chaining.** Each confirmed primitive records what it `requires` and `grants`. `chain-solver.py` computes what an outsider can reach, seeds "bridge" tasks for missing links, and blocks readiness while any bridge is open.
 - **Brakes.** At most three attempts per hypothesis, no retesting a decided operation without a stated reason, and a required fresh angle after 15 straight negative results on one asset.
-- **Kill review.** A fresh-context subagent tries to refute the finding before it is handed over.
+- **Kill review.** Three independent fresh-context subagents each try to refute the finding before it can pass validation. One `fail` from any of them sends it back.
 - **Submission gate and report lint.** `submission-gate.py` checks the final report package. `report-lint.py` rejects AI filler, negative disclaimers, and other phrasing that reads as unreviewed model output.
 
-The test suite (`workflow/tests/`, 99 tests) covers these gates.
+The test suite (`workflow/tests/`, 100 tests) covers these gates.
 
 ## Layout
 

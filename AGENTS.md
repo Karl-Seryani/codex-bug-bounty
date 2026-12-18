@@ -36,7 +36,7 @@ already answer "did you try chaining?" with evidence. It contains, in order:
 3. `chain-solver.py summary --program <p> --attempt <id>` output verbatim: the outsider path to the
    goal, every bridge with its status and attempt IDs, and fixed or not-goal-relevant primitives.
 4. Gate results: `finding-gate.py check`, `chain-solver.py check`, `submission-gate.py check`,
-   and `report-lint.py`, each with its pass line, plus the kill-review verdict and reviewer thread.
+   and `report-lint.py`, each with its pass line, plus the kill-review verdict and the three reviewer threads.
 5. Paths to the report, PoC, evidence package, and submission guide.
 
 Never hand the operator a candidate with pending bridges, a missing gate, or a "did not try" answer. The
@@ -85,8 +85,9 @@ The model supplies evidence; code decides (`workflow/tools/proof-checks.py`).
 - **Goals need a canary.** A primitive that grants a `chain-model.json` goal must include
   `goal_proof`: a unique marker planted by the victim side and read by the attacker (read), or sent
   by the attacker and read back on the victim side (write), in two separate raw files.
-- **Kill review.** Before stopping, a fresh-context Codex subagent tries to refute the finding
-  (`.agents/skills/kill-review/SKILL.md`). `finding-gate.py` requires a `survives` verdict.
+- **Kill review.** Before a finding can pass validation, three independent fresh-context Codex
+  subagents each try to refute it (`.agents/skills/kill-review/SKILL.md`). `finding-gate.py`
+  requires three separate reviewer threads, all with a `survives` verdict.
 - **Brakes.** At most 3 attempts per hypothesis, then it is parked. A new hypothesis names its
   `target_operation`; ingest rejects one already decided with the same procedure unless
   `retest_reason` says what changed (`reindex.py seen <term>` first). After 15 straight

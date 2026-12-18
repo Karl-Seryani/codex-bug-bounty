@@ -113,8 +113,8 @@ an integrity or confidentiality claim during report writing.
 `finding-gate.py check` also runs `proof-checks.py`: the acting identity is computed from
 `identities.json` and the principal file and must hold no role in the victim scope; every goal
 grant on the chain path needs a two-file canary proof; and
-`validation/<attempt-id>.kill-review.json` must record a fresh-thread reviewer whose eight
-answers are all `pass` with verdict `survives`.
+`validation/<attempt-id>.kill-review.json` must record three reviewers in separate fresh threads,
+each with eight answers that are all `pass` and verdict `survives`.
 
 ## Gate shape
 
