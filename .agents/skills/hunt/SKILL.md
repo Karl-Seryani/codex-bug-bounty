@@ -9,7 +9,7 @@ The main Codex agent coordinates one program. The operator supplies the program 
 Do not stop a running hunt merely because coverage is large, the lead queue is empty, or one
 surface is blocked. The deliverable is a validated, calculator-scored P1/P2 finding from an attacker position the
 program pays for (`payout-model.md`; outsiders only unless the program says otherwise), never a
-capped class in `payout-model.md`,, with probe and separate
+capped class in `payout-model.md`, with probe and separate
 clean-control evidence, written with `report-finding`. A paused or blocked hunt needs an exact
 checkpoint; it is not a finding.
 
