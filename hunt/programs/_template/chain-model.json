@@ -1,0 +1,8 @@
+{
+  "description": "Program chain model, filled by scaffold-program. outsider_starts lists every attacker position payout-model.md allows (the key keeps its historical name).",
+  "outsider_starts": ["position:unauthenticated"],
+  "goals": [
+    {"token": "<class>:<subject>@<scope>", "impact": "<calculator-scored end state>", "min_score": 7.0, "assets": [{"asset": "<indexed host>", "surface": "web"}]}
+  ],
+  "bridges": []
+}

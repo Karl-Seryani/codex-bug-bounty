@@ -1,0 +1,46 @@
+# Raw recon artifacts: large, regenerable, and they are what bloats a repo until pushes fail.
+# Distilled evidence under hunt/findings/ is committed in full.
+hunt/recon/raw/
+
+# Acquired binaries: APKs, IPAs, firmware, jars. MANIFEST.md is committed instead.
+hunt/programs/*/artifacts/*
+!hunt/programs/*/artifacts/MANIFEST.md
+!hunt/programs/*/artifacts/.gitkeep
+
+# Raw phase output: large and regenerable.
+hunt/programs/*/recon/raw/
+hunt/programs/*/enum/raw/
+hunt/programs/*/exploit/raw/
+
+# Derived indexes. JSONL records and finding markdown are the source of truth.
+hunt/findings/.index/
+*.faiss
+*.chroma/
+embeddings/
+
+# Binary databases. Commit a text export instead so the data survives in git.
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Transient
+*.log
+*.tmp
+.DS_Store
+.playwright-mcp/
+test-results/
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+
+# Feature watch: raw feed snapshots and the derived daily digest.
+hunt/programs/*/watch/raw/
+hunt/programs/*/watch/digest.md
+
+# Multi-agent board lock (board.json and log.jsonl are committed state).
+hunt/programs/*/coord/.lock
+hunt/programs/*/watch/js/raw/
+hunt/programs/*/exploit/.lock

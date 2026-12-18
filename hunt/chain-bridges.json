@@ -1,0 +1,39 @@
+{
+  "description": "Generic bridge patterns. A bridge is a candidate primitive that grants a missing typed token to an outsider. chain-solver.py seeds one bridge row per (primitive, missing token, matching pattern). Program chain-model.json may add product-specific bridges. Token form: <class>:<subject>@<scope>; 'need' is an fnmatch glob.",
+  "token_classes": {
+    "position": "outsider starting position (only in chain-model outsider_starts)",
+    "role": "a role, seat, or membership inside a victim store or organization",
+    "session": "an authenticated session acting as a victim principal",
+    "token": "a bearer token, API key, OAuth code, invite token, or other capability",
+    "exec": "code execution context: js@<origin>, server@<host>, agent@<surface>",
+    "read": "read access to a named data set",
+    "write": "write or action authority over a named object or business action",
+    "object": "a reference to or control of a specific object",
+    "network": "reachability to an internal network or service",
+    "trust": "a trusted placement or delivery channel to victims"
+  },
+  "bridges": [
+    {"id": "stored-xss-victim-surface", "need": "session:*", "hypothesis": "Stored XSS or HTML injection in a surface the victim principal renders while authenticated, riding their session", "procedure_hint": "x-script-injection"},
+    {"id": "csrf-state-change", "need": "session:*", "hypothesis": "CSRF or missing origin/CSRF-token binding on the exact state-changing operation the primitive needs", "procedure_hint": "x-csrf"},
+    {"id": "oauth-code-theft", "need": "session:*", "hypothesis": "OAuth/OIDC redirect_uri, state, response_mode, or open-redirect flaw leaking a victim authorization code or token", "procedure_hint": "x-oauth-flow"},
+    {"id": "login-session-fixation", "need": "session:*", "hypothesis": "Login CSRF, session fixation, or account-switching flaw placing the victim in an attacker-observed session or vice versa", "procedure_hint": "x-auth-session"},
+    {"id": "cache-deception", "need": "session:*", "hypothesis": "Web cache deception or poisoning exposing an authenticated victim response or session material", "procedure_hint": "x-cache-boundary"},
+    {"id": "postmessage-origin", "need": "session:*", "hypothesis": "postMessage, embedded-app bridge, or iframe messaging handler trusting an attacker origin and acting with the victim session", "procedure_hint": "x-client-messaging"},
+    {"id": "ato-recovery", "need": "session:*", "hypothesis": "Account takeover through password reset, email change, MFA recovery, SSO linking, or identity-merge flaws", "procedure_hint": "x-auth-session"},
+    {"id": "invite-join-flaw", "need": "role:*", "hypothesis": "Invitation, collaborator-request, or join flow grants the role to an outsider: invite token leak or reuse, email binding bypass, acceptance by wrong identity, or auto-approval", "procedure_hint": "x-object-boundary"},
+    {"id": "role-via-session", "need": "role:*", "hypothesis": "Any confirmed session:* bridge on a principal who already holds this role (chain through the session patterns)", "procedure_hint": "chain"},
+    {"id": "sso-tenant-binding", "need": "role:*", "hypothesis": "SSO, SAML, SCIM, or domain-verification flaw that provisions or binds an outsider identity into the victim organization", "procedure_hint": "x-identity-parser"},
+    {"id": "token-leak-referer-log", "need": "token:*", "hypothesis": "Capability leak through Referer, URL, error page, log export, webhook payload, or client-side bundle reachable by an outsider", "procedure_hint": "x-secret-exposure"},
+    {"id": "token-cross-tenant-read", "need": "token:*", "hypothesis": "Cross-tenant IDOR or GraphQL node read returning the capability", "procedure_hint": "x-object-boundary"},
+    {"id": "ssrf-metadata", "need": "token:*", "hypothesis": "SSRF to cloud metadata or an internal secret store", "procedure_hint": "x-ssrf"},
+    {"id": "xss-origin", "need": "exec:js@*", "hypothesis": "Reflected, stored, or DOM XSS on the exact origin, including file upload of HTML/SVG served same-origin and CSP bypass", "procedure_hint": "x-script-injection"},
+    {"id": "sandbox-escape", "need": "exec:js@*", "hypothesis": "Escape from a sandboxed iframe, extension, or app surface into the privileged origin", "procedure_hint": "x-client-messaging"},
+    {"id": "cross-tenant-idor", "need": "read:*", "hypothesis": "Cross-tenant IDOR, GraphQL global-ID, export, or search leak of the data set", "procedure_hint": "x-object-boundary"},
+    {"id": "cross-tenant-write", "need": "write:*", "hypothesis": "Cross-tenant IDOR, mass assignment, or race on the write action", "procedure_hint": "x-object-boundary"},
+    {"id": "object-reference-leak", "need": "object:*", "hypothesis": "Leak or prediction of the object reference through public pages, emails, notifications, or enumeration", "procedure_hint": "x-secret-exposure"},
+    {"id": "server-exec", "need": "exec:server*", "hypothesis": "SSRF, template injection, deserialization, unsafe upload processing, or command injection on the host", "procedure_hint": "x-template-command"},
+    {"id": "internal-network", "need": "network:*", "hypothesis": "SSRF, DNS rebinding, or proxy feature reaching the internal service", "procedure_hint": "x-ssrf"},
+    {"id": "trusted-delivery", "need": "trust:*", "hypothesis": "Platform-controlled delivery: marketplace listing, notification, email template, theme or app placement that puts attacker content in front of victims", "procedure_hint": "x-script-injection"},
+    {"id": "recon-fallback", "need": "*", "hypothesis": "Targeted recon for any in-scope surface that grants this exact token to an outsider", "procedure_hint": "recon"}
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "description": "Test identities for proof-checks.py: principals seen in responses and every org/store membership. Keep in step with auth.md.",
+  "stores": {"<store-id>": "<owning-org-id>"},
+  "identities": [
+    {"id": "attacker", "email": "<alias>", "principals": ["<account-id>", "<user-id>"],
+     "memberships": [{"org": "<org-id>", "role": "<role>"}]}
+  ]
+}

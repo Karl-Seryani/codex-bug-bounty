@@ -1,0 +1,131 @@
+{
+  "description": "Phrases banned from reviewer-facing report text, platform form fields, and program comments. Patterns are case-insensitive Python regexes applied to prose outside fenced code blocks and inline code. Fix the sentence; do not paraphrase around the rule with a synonym.",
+  "rules": [
+    {
+      "id": "disclaim-claim",
+      "category": "disclaimer",
+      "pattern": "\\b(?:do|does|did|is|are|am|was|were)(?:n't| not)\\s+(?:be\\s+)?(?:claim|claiming|claimed|assert|asserting|alleg(?:e|ing))\\b",
+      "why": "Negative claims ('does not claim', 'is not claimed') read as AI hedging. State only what was demonstrated; leave out what was not.",
+      "fix": "Delete the sentence. If a score metric is None, the vector already says so."
+    },
+    {
+      "id": "not-claiming",
+      "category": "disclaimer",
+      "pattern": "\\bnot\\s+claim(?:ing|ed)?\\b",
+      "why": "Disclaimer hedging.",
+      "fix": "Delete it."
+    },
+    {
+      "id": "no-x-claimed",
+      "category": "disclaimer",
+      "pattern": "\\bno\\s+(?:\\w+\\s+){0,3}(?:impact|effect|loss|access)\\s+(?:is|was)\\s+(?:claimed|asserted|demonstrated|implied)\\b",
+      "why": "Disclaimer hedging ('No availability impact is claimed').",
+      "fix": "Delete it."
+    },
+    {
+      "id": "this-report-does-not",
+      "category": "disclaimer",
+      "pattern": "\\b(?:this|the)\\s+(?:report|finding|submission|poc|proof|test)\\s+(?:does|did|do)(?:n't| not)\\b",
+      "why": "Scoping disclaimers about the report itself.",
+      "fix": "Describe what the report shows."
+    },
+    {
+      "id": "to-be-clear",
+      "category": "disclaimer",
+      "pattern": "\\b(?:to be (?:clear|transparent|precise|fair)|for (?:transparency|clarity)|i want to (?:be clear|emphasi[sz]e|stress|note)|out of an abundance of caution)\\b",
+      "why": "Filler hedge.",
+      "fix": "Delete the lead-in."
+    },
+    {
+      "id": "is-defensible",
+      "category": "disclaimer",
+      "pattern": "\\b(?:is|are|remains?)\\s+defensible\\b",
+      "why": "Arguing with the triager instead of showing evidence.",
+      "fix": "Show the evidence that sets the metric."
+    },
+    {
+      "id": "key-finding",
+      "category": "disclaimer",
+      "pattern": "\\bthe\\s+(?:key|core|main|central)\\s+(?:finding|point|takeaway|issue)\\s+(?:is|here)\\b",
+      "why": "Summary filler.",
+      "fix": "State the finding directly."
+    },
+    {
+      "id": "no-money-moved",
+      "category": "disclaimer",
+      "pattern": "\\bno\\s+real\\s+(?:money|funds|data|customers?|merchants?|users?)\\s+(?:moved|was|were|affected|touched)\\b",
+      "why": "Safety disclaimer in the body. Test-account provenance belongs in prerequisites as a plain fact.",
+      "fix": "Say once, in prerequisites, which test-owned objects were used."
+    },
+    {
+      "id": "never-needs",
+      "category": "disclaimer",
+      "pattern": "\\b(?:never|does not|doesn't|do not|don't)\\s+(?:needs?|requires?|has to|have to)\\b|\\bwithout (?:ever )?needing to\\b",
+      "why": "Repeated negative framing of prerequisites ('the attacker never needs to...').",
+      "fix": "List the actual prerequisites positively in the prerequisites section."
+    },
+    {
+      "id": "deliberately-safely",
+      "category": "disclaimer",
+      "pattern": "\\b(?:i|we)\\s+(?:deliberately|intentionally|carefully|safely)\\b|\\bonly to avoid\\b|\\bto validate (?:the )?impact safely\\b",
+      "why": "Self-justifying safety narration.",
+      "fix": "State the test parameter (test: true, USD 0.01) without the justification."
+    },
+    {
+      "id": "worth-noting",
+      "category": "ai-filler",
+      "pattern": "\\b(?:it(?:'s| is) (?:worth|important to) (?:noting|note|mention(?:ing)?)|it should be noted|notably|importantly|crucially|interestingly|significantly,)\\b",
+      "why": "AI signposting.",
+      "fix": "Delete the signpost."
+    },
+    {
+      "id": "transition-filler",
+      "category": "ai-filler",
+      "pattern": "(?:^|[.!?]\\s+)(?:furthermore|moreover|additionally|in conclusion|in summary|to summari[sz]e|overall|ultimately|essentially|fundamentally),",
+      "why": "AI transitions.",
+      "fix": "Start with the fact."
+    },
+    {
+      "id": "ai-vocabulary",
+      "category": "ai-filler",
+      "pattern": "\\b(?:delv(?:e|es|ing)|tapestry|testament|underscor(?:e|es|ing)|leverag(?:e|es|ed|ing)|seamless(?:ly)?|robust|comprehensive|pivotal|intricate|multifaceted|holistic|paramount|realm|landscape|navigat(?:e|es|ing) the|at its core|stands as|plays? a (?:crucial|vital|key|pivotal|critical) role|game[- ]changer|elevat(?:e|es|ing)|embark|unlock(?:s|ing)? the|showcas(?:e|es|ing)|meticulous(?:ly)?|bolster)\\b",
+      "why": "Overused AI vocabulary.",
+      "fix": "Use the plain word: use, shows, strong, full, important."
+    },
+    {
+      "id": "not-just-but",
+      "category": "ai-filler",
+      "pattern": "\\bnot (?:just|only|merely|simply) (?:a |an |the )?\\w+(?:\\s+\\w+){0,4},? but\\b|\\bit(?:'s| is)(?:n't| not) (?:just |only )?(?:about )?\\w+(?:\\s+\\w+){0,3}[,;] it(?:'s| is)\\b",
+      "why": "AI contrast construction ('not just X, but Y').",
+      "fix": "State Y."
+    },
+    {
+      "id": "em-dash",
+      "category": "ai-filler",
+      "pattern": "—",
+      "why": "Em dashes are a common AI tell.",
+      "fix": "Use a period, comma, colon, or parentheses."
+    },
+    {
+      "id": "sycophancy",
+      "category": "closing",
+      "pattern": "\\b(?:i hope this helps|let me know if (?:you|anything)|feel free to|happy to (?:help|provide|clarify)|don't hesitate to|great question|thank you for your (?:attention|consideration|time and)|i appreciate your (?:patience|understanding))\\b",
+      "why": "Chatbot closings.",
+      "fix": "End after the last fact or question."
+    },
+    {
+      "id": "i-believe",
+      "category": "hedge",
+      "pattern": "\\b(?:i believe|i think|i feel|in my (?:opinion|view)|it seems (?:that|like)|arguably|feels closer to)\\b",
+      "why": "Unsupported opinion hedging. Severity is argued with evidence and metrics.",
+      "fix": "Cite the metric and the evidence."
+    },
+    {
+      "id": "untested-speculation",
+      "category": "speculation",
+      "pattern": "\\b(?:could potentially|may potentially|might potentially|potentially (?:allow|lead|enable|be used)|further (?:testing|research|investigation)|(?:was|were|has|have) not (?:been )?(?:tested|verified|attempted|explored)|untested|not yet (?:tested|verified|confirmed)|if chained|could (?:also )?be chained|out of scope for this report|beyond the scope of this report|in theory|theoretically|hypothetical(?:ly)?)\\b",
+      "why": "The report leads only with what was confirmed. Untested, parked, or hypothetical paths stay in internal validation and the chain-solver record.",
+      "fix": "Delete the sentence. If it matters, test it and report the result."
+    }
+  ]
+}

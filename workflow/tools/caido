@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+repo_root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
+tool_dir="$repo_root/.agents/skills/caido-mode/scripts"
+if [ ! -x "$tool_dir/node_modules/.bin/tsx" ]; then
+  echo "Caido CLI dependencies missing; run npm ci in $tool_dir" >&2
+  exit 1
+fi
+exec "$tool_dir/node_modules/.bin/tsx" "$tool_dir/caido-client.ts" "$@"

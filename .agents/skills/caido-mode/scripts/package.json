@@ -1,0 +1,15 @@
+{
+  "name": "caido-mode",
+  "version": "3.2.0",
+  "description": "Caido SDK CLI for Codex: history, evidence export, replay, collections, and findings",
+  "type": "module",
+  "scripts": {
+    "caido": "tsx caido-client.ts",
+    "test": "node --import tsx --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@caido/sdk-client": "^0.4.0",
+    "graphql-tag": "^2.12.6",
+    "tsx": "^4.19.0"
+  }
+}

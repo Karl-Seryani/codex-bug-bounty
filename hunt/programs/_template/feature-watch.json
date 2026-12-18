@@ -1,0 +1,9 @@
+{
+  "description": "Public first-party changelog or release feeds for this program. Passive reads only.",
+  "feeds": [
+    {"name": "example-changelog", "url": "https://example.com/changelog/feed.xml"}
+  ],
+  "first_run_days": 21,
+  "max_age_days": 21,
+  "history_days": 90
+}
